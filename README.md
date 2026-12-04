@@ -1,6 +1,6 @@
 # Turbokugel
 
-Browser-Arenaspiel: Autos mit Boost, Sprüngen und Flips gegen einen Riesenball. Prototyp 0.4.
+Browser-Arenaspiel: Autos mit Boost, Sprüngen und Flips gegen einen Riesenball. Prototyp 0.5.
 
 **Spielen:** https://pinkbro262.github.io/turbokugel/
 
@@ -19,3 +19,7 @@ Tastatur: WASD, Leertaste, Shift links, C. Zweiter lokaler Spieler: Pfeiltasten,
 - Online: WebRTC über PeerJS (öffentlicher Vermittlungsserver 0.peerjs.com). Der Host berechnet das Spiel, der Gast schickt seine Eingaben, der Host sendet 30× pro Sekunde den Zustand.
 - Der Gast sagt sein eigenes Auto lokal voraus und gleicht es weich mit dem Host ab.
 - Bekannte Grenze: In manchen Firmen- oder Heimnetzen kommt keine Direktverbindung zustande.
+
+## Assets
+- `assets/sunset.exr`: HDRI „Sunset“ von [Poly Haven](https://polyhaven.com/hdris), CC0, verkleinert über [@pmndrs/assets](https://github.com/pmndrs/assets) (CC0).
+- Alle anderen Texturen (Waben-Boden, Carbon, Reifenprofil, Leder, Sand, Netz, Beton, Publikum) werden im Browser prozedural erzeugt.
