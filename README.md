@@ -1,6 +1,6 @@
 # Turbokugel
 
-Browser-Arenaspiel: Autos mit Boost, Sprüngen und Flips gegen einen Riesenball. Prototyp 0.5.
+Browser-Arenaspiel: Autos mit Boost, Sprüngen und Flips gegen einen Riesenball. Prototyp 0.6.
 
 **Spielen:** https://pinkbro262.github.io/turbokugel/
 
@@ -22,4 +22,5 @@ Tastatur: WASD, Leertaste, Shift links, C. Zweiter lokaler Spieler: Pfeiltasten,
 
 ## Assets
 - `assets/sunset-hdri.b64.txt` (EXR als Base64): HDRI „Sunset“ von [Poly Haven](https://polyhaven.com/hdris), CC0, verkleinert über [@pmndrs/assets](https://github.com/pmndrs/assets) (CC0).
+- Himmel `belfast_sunset_puresky` und Foto-Texturen `metal_plate`, `blue_metal_plate`, `aerial_sand`, `concrete_panels`, `leather_white` von [Poly Haven](https://polyhaven.com) (CC0), zur Laufzeit von deren CDN geladen. Fällt das aus, nutzt das Spiel eigene Texturen.
 - Alle anderen Texturen (Waben-Boden, Carbon, Reifenprofil, Leder, Sand, Netz, Beton, Publikum) werden im Browser prozedural erzeugt.
