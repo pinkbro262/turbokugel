@@ -211,7 +211,7 @@ const floorMat=arenaMat({color:0x2c1f42,roughness:1,metalness:.15,envMapIntensit
  vec2 g=abs(fract(vW.xz/16.)-.5);float l=smoothstep(.47,.495,max(g.x,g.y))*.35;
  l=max(l,1.-smoothstep(.25,.45,abs(vW.z)));l=max(l,1.-smoothstep(.25,.45,abs(length(vW.xz)-24.)));
  l=max(l,(1.-smoothstep(.25,.45,abs(abs(vW.z)-100.)))*step(abs(vW.x),40.));
- LINE=l;diffuseColor.rgb=mix(diffuseColor.rgb,TINT*.55,.22)+TINT*l*.6;`,'1.4');
+ LINE=l;diffuseColor.rgb=mix(diffuseColor.rgb,TINT*.55,.18)+TINT*l*.35;`,'.9');
 const wallMat=arenaMat({color:0x2a1d40,transparent:true,depthWrite:false,side:THREE.BackSide},`${TINTS}
  if(abs(vW.x)<${(GW+.3).toFixed(1)}&&vW.y<${(GH+.3).toFixed(1)}&&abs(vW.z)>${AZ-RC-2}.)discard; if(vW.y<.05&&abs(vW.x)<${AX-RC}.&&abs(vW.z)<${AZ-RC}.)discard; if(vW.y>${2*AH-1.5})discard;
  float ang=atan(vW.z/${AZ}.,vW.x/${AX}.)*20.;float lv=smoothstep(.42,.49,abs(fract(ang)-.5));
@@ -296,10 +296,10 @@ function phTex(name,kind,rx,ry,srgb){return new Promise(res=>TL.load(`${PH}Textu
 async function phMat(mat,name,rx,ry,o={}){const [d,n,r]=await Promise.all([o.noDiff?null:phTex(name,'diff',rx,ry,true),phTex(name,'nor_gl',rx,ry),phTex(name,'rough',rx,ry)]);
   if(!n&&!d)return false;if(d){mat.map=d;if(o.color!==undefined)mat.color.setHex(o.color);}if(n){mat.normalMap=n;mat.normalScale=new THREE.Vector2(o.ns||1,o.ns||1);}if(r)mat.roughnessMap=r;mat.needsUpdate=true;return true;}
 function loadOnline(){
-  new RGBELoader().load(PH+'HDRIs/hdr/2k/belfast_sunset_puresky_2k.hdr',hdr=>{hdr.mapping=THREE.EquirectangularReflectionMapping;
+  new RGBELoader().load(PH+'HDRIs/hdr/2k/the_sky_is_on_fire_2k.hdr',hdr=>{hdr.mapping=THREE.EquirectangularReflectionMapping;
     scene.background=hdr;scene.backgroundIntensity=.9;sky.visible=false;const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(hdr).texture;pm.dispose();},undefined,()=>{});
   phMat(floorMat,'metal_plate',(2*(AX-RC))/10,(2*(AZ-RC))/10,{color:0x6d5d90,ns:.8});
-  phMat(rampMatG,'blue_metal_plate',1/5,1/5,{color:0xffc070});
+  phMat(rampMatG,'blue_metal_plate',1/5,1/5,{color:0xff9a3c});
   phMat(ground.material,'aerial_sand',220,220,{color:0xd89a80});
   phMat(mesaMat,'aerial_sand',4,3,{color:0xb07070});
   phMat(roofMatG,'concrete_panels',6,30,{color:0x9a8aaa});
