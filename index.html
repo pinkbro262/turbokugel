@@ -130,8 +130,8 @@ const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0x6b2f63,450,1600);
 const hemi=new THREE.HemisphereLight(0xffd6ea,0x3a2050,1.1);scene.add(hemi);
 // image-based lighting: "Sunset" HDRI from Poly Haven (CC0), via @pmndrs/assets; gives real reflections on paint, ball and metal
-fetch('assets/sunset.exr').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(buf=>{
-  const tex=new EXRLoader().parse(buf),dt=new THREE.DataTexture(tex.data,tex.width,tex.height,tex.format,tex.type);
+fetch('assets/sunset-hdri.b64.txt').then(r=>{if(!r.ok)throw 0;return r.text();}).then(b64=>{const bin=atob(b64.trim()),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+  const tex=new EXRLoader().parse(buf.buffer),dt=new THREE.DataTexture(tex.data,tex.width,tex.height,tex.format,tex.type);
   dt.mapping=THREE.EquirectangularReflectionMapping;dt.colorSpace=THREE.LinearSRGBColorSpace;dt.minFilter=dt.magFilter=THREE.LinearFilter;dt.flipY=false;dt.needsUpdate=true;
   const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(dt).texture;scene.environmentIntensity=.8;hemi.intensity=.55;pm.dispose();
 }).catch(()=>{});

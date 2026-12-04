@@ -21,5 +21,5 @@ Tastatur: WASD, Leertaste, Shift links, C. Zweiter lokaler Spieler: Pfeiltasten,
 - Bekannte Grenze: In manchen Firmen- oder Heimnetzen kommt keine Direktverbindung zustande.
 
 ## Assets
-- `assets/sunset.exr`: HDRI „Sunset“ von [Poly Haven](https://polyhaven.com/hdris), CC0, verkleinert über [@pmndrs/assets](https://github.com/pmndrs/assets) (CC0).
+- `assets/sunset-hdri.b64.txt` (EXR als Base64): HDRI „Sunset“ von [Poly Haven](https://polyhaven.com/hdris), CC0, verkleinert über [@pmndrs/assets](https://github.com/pmndrs/assets) (CC0).
 - Alle anderen Texturen (Waben-Boden, Carbon, Reifenprofil, Leder, Sand, Netz, Beton, Publikum) werden im Browser prozedural erzeugt.
