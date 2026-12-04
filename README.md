@@ -1,6 +1,6 @@
 # Turbokugel
 
-Browser-Arenaspiel: Autos mit Boost, Sprüngen und Flips gegen einen Riesenball. Prototyp 0.6.
+Browser-Arenaspiel: Autos mit Boost, Sprüngen und Flips gegen einen Riesenball. Prototyp 0.7.
 
 **Spielen:** https://pinkbro262.github.io/turbokugel/
 
@@ -9,15 +9,24 @@ Browser-Arenaspiel: Autos mit Boost, Sprüngen und Flips gegen einen Riesenball.
 - **2 Spieler am selben Rechner**: Splitscreen, zwei Controller oder Tastatur.
 - **1 Spieler: Training**
 
-## Steuerung (Controller)
-RT/LT Gas/Bremse · Linker Stick lenken und in der Luft neigen · A springen (halten = höher, 2× Doppelsprung, mit Richtung Flip) · B Boost · X Drift · LB/RB Luftrolle · Y Ball-Kamera · Start Menü
+## Steuerung
+Standardbelegung (Controller): RT/LT Gas/Rückwärts · Linker Stick lenken und in der Luft neigen · A springen (halten = höher, 2× Doppelsprung, mit Richtung Flip) · B Boost · X Drift, in der Luft freie Luftrolle · LB/RB Luftrolle · Y Ball-Kamera · Rechter Stick umschauen · Steuerkreuz Schnellchat · Start Menü
 
-Tastatur: WASD, Leertaste, Shift links, C. Zweiter lokaler Spieler: Pfeiltasten, Enter, Shift rechts, Punkt.
+Tastatur: WASD, Leertaste, Shift links, X, Q/E, C, Schnellchat 1–4. Zweiter lokaler Spieler: Pfeiltasten, Enter, Shift rechts, Strg rechts, Punkt, Schnellchat 7–0.
+
+**Einstellungen** (Hauptmenü oder Pause), für jeden Spieler einzeln und im Browser gespeichert:
+- Controller- und Tastaturbelegung frei änderbar
+- Stick-Deadzone, Flip-Deadzone, Lenk- und Luft-Empfindlichkeit, Nickachse umkehren, Vibration, Ball-Kamera umschalten oder halten
+- Kamera: Sichtfeld, Abstand, Höhe, Winkel, Steifigkeit, Schwenk- und Übergangs-Tempo, Kamera-Wackeln
+- Lautstärke: Gesamt, Effekte, Motor, Publikum
+
+**Schnellchat:** erst eine Richtung für die Kategorie (Info, Lob, Reaktion, Entschuldigung), dann eine Richtung für die Nachricht. Online sieht der Mitspieler die Nachricht.
 
 ## Technik
 - Eine Datei `index.html`, Three.js 0.160 vom CDN, eigene Physik (Arena als Signed-Distance-Field, fester 120-Hz-Takt).
-- Online: WebRTC über PeerJS (öffentlicher Vermittlungsserver 0.peerjs.com). Der Host berechnet das Spiel, der Gast schickt seine Eingaben, der Host sendet 30× pro Sekunde den Zustand.
+- Online: WebRTC über PeerJS (öffentlicher Vermittlungsserver 0.peerjs.com). Der Host berechnet das Spiel, der Gast schickt seine Eingaben, der Host sendet 40× pro Sekunde den Zustand.
 - Der Gast sagt sein eigenes Auto lokal voraus und gleicht es weich mit dem Host ab.
+- Alle Sounds werden live mit der WebAudio-API erzeugt (keine Audiodateien).
 - Bekannte Grenze: In manchen Firmen- oder Heimnetzen kommt keine Direktverbindung zustande.
 
 ## Assets
