@@ -24,7 +24,7 @@ Tastatur: WASD, Leertaste, Shift links, X, Q/E, C, Schnellchat 1–4. Zweiter lo
 
 ## Technik
 - Eine Datei `index.html`, Three.js 0.160 vom CDN, eigene Physik (Arena als Signed-Distance-Field, fester 120-Hz-Takt).
-- Online: WebRTC über PeerJS (öffentlicher Vermittlungsserver 0.peerjs.com). Der Host berechnet das Spiel, der Gast schickt seine Eingaben, der Host sendet 40× pro Sekunde den Zustand.
+- Online: WebRTC über PeerJS (öffentlicher Vermittlungsserver 0.peerjs.com). Der Host berechnet das Spiel, der Gast schickt seine Eingaben, der Host sendet 60× pro Sekunde den Zustand über einen eigenen, unzuverlässigen Datenkanal (keine Staus durch verlorene Pakete). Der Gast rechnet nach jedem Zustand alle Schritte seit dem Stand des Hosts neu (Rollback), auch den Ball: eigene Ballberührungen wirken sofort.
 - Der Gast sagt sein eigenes Auto lokal voraus und gleicht es weich mit dem Host ab.
 - Alle Sounds werden live mit der WebAudio-API erzeugt (keine Audiodateien).
 - Bekannte Grenze: In manchen Firmen- oder Heimnetzen kommt keine Direktverbindung zustande.

@@ -843,7 +843,7 @@ function arrow(c,x,y,w,h){const a=$('a'+c.i);pv.copy(ball.p).project(c.cam);let 
   a.style.transform=`rotate(${Math.atan2(-py*h,px*w)}rad)`;}
 function hud(){
   for(const c of cars){const i=c.i;$('r'+i).setAttribute('stroke-dashoffset',String(251*(1-c.boost/100)));$('n'+i).textContent=Math.round(c.boost);
-    $('k'+i).textContent=Math.round(c.v.length()*3.6)+' km/h'+(c.ballCam?' · Ball-Kamera':'');}
+    $('k'+i).textContent=Math.round(c.v.length()*3.6)+' km/h'+(c.ballCam?' · Ball-Kamera':'')+(S.net&&i===S.me?' · Ping '+Math.round(NET.rtt)+' ms':'');}
   updateScore();
 }
 // ---------- menu ----------
@@ -924,7 +924,20 @@ function drawQC(){[0,1].forEach(s=>{const q=qcs[s],el=$('qc'+s);if(q.cat<0){el.s
   QC[q.cat][1].forEach((m,j)=>{const r=document.createElement('div'),k=document.createElement('kbd');k.textContent=chatKey(s,j);r.appendChild(k);r.appendChild(document.createTextNode(m));el.appendChild(r);});el.style.display='block';});}
 
 // ---------- online: WebRTC via PeerJS; the host runs the simulation, the guest sends inputs ----------
-const NET={peer:null,conn:null,rin:null,rj:false,sendT:0,lastRx:0,seq:0,rseq:0,hist:[],rtt:80,pingT:0};
+const NET={peer:null,conn:null,fast:null,q:[],lastQ:0,cur:null,sendT:0,lastRx:0,seq:0,hist:[],rtt:80,pingT:0,ss:0,lastSnap:0,corr:0};
+// second data channel for game traffic: unordered and without retransmits, so one lost packet never holds up the next ones
+function openFast(c){try{const pc=c.peerConnection;if(!pc)return;const dc=pc.createDataChannel('tk-fast',{negotiated:true,id:9,ordered:false,maxRetransmits:0});
+  dc.onmessage=e=>{try{onData(JSON.parse(e.data));}catch(_){}};NET.fast=dc;}catch(e){NET.fast=null;}}
+function fastSend(o){const f=NET.fast;if(f&&f.readyState==='open'){try{f.send(JSON.stringify(o));return;}catch(e){}}netSend(o);}
+// host: play the guest's inputs back step by step, exactly as long as the guest itself simulated each one
+function hostFeed(){const c=cars[1];
+  if(!NET.cur||NET.cur.left<=0){
+    while(NET.q.length>6){const x=NET.q.shift();if(x.j)NET.q[0].j=1;} // too far behind: catch up
+    if(NET.q.length){const x=NET.q.shift();NET.cur={s:x.s,inp:x.i,left:x.n,done:0};if(x.j)c.jumpQ=true;}
+    else if(NET.cur){NET.cur.left=1;NET.cur.hold=true;} // nothing new yet: keep the last input
+  }
+  if(NET.cur){c.inp=NET.cur.inp;NET.cur.left--;if(!NET.cur.hold)NET.cur.done++;}
+  else c.inp=NEUTRAL;}
 addEventListener('beforeunload',()=>netSend({t:'bye'}));
 function netLost(){if(!S.net)return;try{NET.conn&&NET.conn.close();}catch(e){}try{NET.peer&&NET.peer.destroy();}catch(e){}
   S.net=null;S.me=0;S.state='menu';S.paused=false;NET.conn=null;NET.peer=null;showMenu('Verbindung getrennt','Dein Mitspieler ist nicht mehr da.',[{l:'Hauptmenü',f:mainMenu}]);}
@@ -938,7 +951,7 @@ function netClose(){netSend({t:'bye'});try{NET.conn&&NET.conn.close();}catch(e){
 function netErr(e){const t=e&&e.type==='peer-unavailable'?'Raum nicht gefunden. Stimmt der Code?':'Verbindungsfehler: '+(e&&(e.type||e.message)||e);
   try{NET.peer&&NET.peer.destroy();}catch(_){}NET.peer=null;NET.conn=null;S.net=null;
   showMenu('Online',t,[{l:'Nochmal versuchen',f:mainMenu}]);}
-function wire(c){NET.conn=c;c.on('data',onData);c.on('close',netLost);NET.lastRx=performance.now();c.on('error',netErr);}
+function wire(c){NET.conn=c;NET.fast=null;NET.q=[];NET.lastQ=0;NET.cur=null;NET.hist=[];NET.seq=0;NET.lastSnap=0;openFast(c);c.on('data',onData);c.on('close',netLost);NET.lastRx=performance.now();c.on('error',netErr);}
 function hostOnline(){if(!netOk())return;
   const code=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
   showMenu('Spiel hosten','Verbinde mit dem Vermittlungsserver …',[{l:'Abbrechen',f:netClose}]);
@@ -958,37 +971,39 @@ function onData(m){
   NET.lastRx=performance.now();if(m.t==='bye'){netLost();return;}
   if(m.t==='p'){netSend({t:'q',ts:m.ts});return;}
   if(m.t==='q'){const r=performance.now()-(+m.ts||0);if(r>0&&r<2000)NET.rtt+=(r-NET.rtt)*.2;return;}
-  if(m.t==='i'&&S.net==='host'){NET.rin=m.i;NET.rseq=+m.s||0;if(m.j)NET.rj=true;}
+  if(m.t==='i'&&S.net==='host'){if(!Array.isArray(m.a))return;
+    for(const e of m.a){if(!Array.isArray(e))continue;const sq=+e[0]||0,n=Math.min(12,Math.max(0,+e[1]|0));if(sq<=NET.lastQ||!n||!e[2]||typeof e[2]!=='object')continue;
+      NET.lastQ=sq;NET.q.push({s:sq,n,i:e[2],j:e[3]?1:0});}
+    if(NET.q.length>60)NET.q.splice(0,NET.q.length-60);}
   else if(m.t==='chat'){const c=m.c|0,k=m.m|0,now=performance.now();while(rxLog.length&&now-rxLog[0]>5000)rxLog.shift();if(c>=0&&c<4&&k>=0&&k<4&&rxLog.length<6){rxLog.push(now);chatLine(S.me?0:1,QC[c][1][k]);}}
   else if(m.t==='start'&&S.net==='guest')newMatch(2);
   else if(m.t==='end'&&S.net==='guest')endMatch();
   else if(m.t==='s'&&S.net==='guest')applySnap(m);
 }
 const r3=x=>Math.round(x*1000)/1000;
-function snap(){return {t:'s',c:cars.map(c=>[c.p.x,c.p.y,c.p.z,c.v.x,c.v.y,c.v.z,c.q.x,c.q.y,c.q.z,c.q.w,c.boost,Math.max(0,c.dead)].map(r3)),ak:NET.rseq,bt:ball.touch,
+function snap(){return {t:'s',c:cars.map(c=>[c.p.x,c.p.y,c.p.z,c.v.x,c.v.y,c.v.z,c.q.x,c.q.y,c.q.z,c.q.w,c.boost,Math.max(0,c.dead)].map(r3)),ak:NET.cur?NET.cur.s:0,an:NET.cur?NET.cur.done:0,sq:++NET.ss,bt:ball.touch,
   b:[ball.p.x,ball.p.y,ball.p.z,ball.v.x,ball.v.y,ball.v.z,ball.w.x,ball.w.y,ball.w.z].map(r3),hi:pick(cars[0].inp.steer!==undefined?cars[0].inp:{steer:0,pitch:0,thr:0,roll:0,boost:false,drift:false}),
   sc:S.score,tm:r3(S.time),ot:S.overtime?1:0,ph:S.phase,pt:r3(S.phaseT),pd:pads.map(p=>r3(Math.max(0,p.t)))};}
 function applySnap(m){
   if(!Array.isArray(m.c)||m.c.length!==2||!Array.isArray(m.b))return;
-  const me=cars[1],old=me.p.clone();
+  const sq=+m.sq||0;if(sq&&sq<=NET.lastSnap)return;NET.lastSnap=sq; // late packet: a newer state is already here
+  const me=cars[1],old=me.p.clone().add(me.visOff),hOld=cars[0].p.clone().add(cars[0].visOff),bOld=ball.p.clone().add(ball.visOff);
   m.c.forEach((a,i)=>{const c=cars[i],dead=+a[11]||0;if(dead>0&&!(c.dead>0))boom(c.p,TEAM[i]);c.dead=dead;
     c.p.set(+a[0],+a[1],+a[2]);c.v.set(+a[3],+a[4],+a[5]);c.q.set(+a[6],+a[7],+a[8],+a[9]).normalize();c.boost=+a[10];});
   cars[0].inp=m.hi||{};ball.touch=m.bt===0||m.bt===1?m.bt:-1;
-  // prediction: replay our own inputs the host has not seen yet, then hide the correction smoothly
-  const ak=+m.ak||0;NET.hist=NET.hist.filter(h=>h.s>ak);
-  if(!(me.dead>0)){const cur=me.inp,cj=me.jumpQ;QUIET=true;
-    for(const h of NET.hist){me.inp=h.inp;me.jumpQ=h.j;for(let k=0;k<h.n;k++)stepCar(me,STEP,S.phase==='count');}
-    QUIET=false;me.inp=cur;me.jumpQ=cj;
-    me.visOff.add(old.sub(me.p));if(me.visOff.length()>12)me.visOff.set(0,0,0);}
-  // ball and opponent: take the host state, push it forward by half the ping, and blend the visual difference away
-  const lead=Math.round(Math.min(.25,NET.rtt/2000)/STEP),bOld=ball.p.clone().add(ball.visOff),hc=cars[0],hOld=hc.p.clone().add(hc.visOff);
   ball.p.set(+m.b[0],+m.b[1],+m.b[2]);ball.v.set(+m.b[3],+m.b[4],+m.b[5]);ball.w.set(+m.b[6]||0,+m.b[7]||0,+m.b[8]||0);
-  QUIET=true;
-  if(S.phase!=='count')for(let k=0;k<lead;k++){stepBall(STEP);if(!(hc.dead>0))carBall(hc);}
-  if(!(hc.dead>0))for(let k=0;k<lead;k++)stepCar(hc,STEP,S.phase==='count');
-  QUIET=false;
-  ball.visOff.copy(bOld.sub(ball.p));if(ball.visOff.length()>14)ball.visOff.set(0,0,0);
-  hc.visOff.copy(hOld.sub(hc.p));if(hc.visOff.length()>14)hc.visOff.set(0,0,0);
+  // rollback: the snapshot is the host's past. Re-run every step since then with our own stored inputs (and the host's
+  // current input) for both cars and the ball, so our touches on the ball show up at once instead of one ping later.
+  const ak=+m.ak||0,an=+m.an||0;NET.hist=NET.hist.filter(h=>h.s>=ak);
+  const steps=[];for(const h of NET.hist){const from=h.s===ak?Math.min(h.n,an):0;for(let k=from;k<h.n;k++)steps.push([h,k===from&&from===0]);}
+  const cur=me.inp,cj=me.jumpQ,hc=cars[0],fr=S.phase==='count';QUIET=true;
+  for(const [h,first] of steps.slice(-90)){me.inp=h.inp;me.jumpQ=first&&h.j;
+    if(!(me.dead>0))stepCar(me,STEP,fr);if(!(hc.dead>0))stepCar(hc,STEP,fr);
+    if(!me.dead&&!hc.dead)carCar(hc,me);
+    if(!fr){stepBall(STEP);if(!(hc.dead>0))carBall(hc);if(!(me.dead>0))carBall(me);}}
+  QUIET=false;me.inp=cur;me.jumpQ=cj;
+  for(const [o,prev,lim] of [[me,old,12],[hc,hOld,14],[ball,bOld,14]]){o.visOff.copy(prev.sub(o.p));if(o.visOff.length()>lim)o.visOff.set(0,0,0);}
+  NET.corr+=(me.visOff.length()-NET.corr)*.1;
   const sc=[+m.sc[0]||0,+m.sc[1]||0];if(sc[0]>S.score[0])goalFx(0);else if(sc[1]>S.score[1])goalFx(1);
   S.score=sc;S.time=+m.tm;S.overtime=!!m.ot;if(['count','play','goal'].includes(m.ph))S.phase=m.ph;S.phaseT=+m.pt;
   if(Array.isArray(m.pd))m.pd.forEach((t,k)=>{if(pads[k])pads[k].t=+t;});
@@ -998,8 +1013,8 @@ function applySnap(m){
 try{const wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),8)'],{type:'text/javascript'})));let bl=performance.now();
   wk.onmessage=()=>{const now=performance.now(),dt=Math.min(.05,(now-bl)/1000);bl=now;
     if(!document.hidden||S.net!=='host'||!(S.state==='play'||S.paused))return;
-    cars[1].inp=NET.rin||{};if(NET.rj){cars[1].jumpQ=true;NET.rj=false;}cars[0].inp=NEUTRAL;
-    acc+=dt;while(acc>=STEP){sim(STEP);acc-=STEP;}NET.sendT+=dt;if(NET.sendT>=1/40){NET.sendT=0;netSend(snap());}
+    cars[0].inp=NEUTRAL;
+    acc+=dt;while(acc>=STEP){hostFeed();sim(STEP);acc-=STEP;}NET.sendT+=dt;if(NET.sendT>=1/60){NET.sendT=0;fastSend(snap());}
     if(now-NET.lastRx>6000)netLost();};
 }catch(e){}
 // ---------- main loop ----------
@@ -1030,12 +1045,12 @@ function frame(now){
   if(S.net&&NET.conn&&now-NET.lastRx>6000)netLost();
   simOn=S.state==='play'||(S.net&&S.paused);
   if(simOn){
-    if(S.net==='host'){cars[1].inp=NET.rin||{};if(NET.rj){cars[1].jumpQ=true;NET.rj=false;}}
     let rec=null;
-    if(S.net==='guest'){const me=cars[1];NET.seq++;const pi=pick(me.inp);netSend({t:'i',s:NET.seq,i:pi,j:NET.lj?1:0});NET.lj=false;rec={s:NET.seq,inp:pi,j:me.jumpQ,n:0};}
-    acc+=dt;while(acc>=STEP){sim(STEP);acc-=STEP;if(rec)rec.n++;}
+    if(S.net==='guest'){const me=cars[1];NET.seq++;NET.lj=false;rec={s:NET.seq,inp:pick(me.inp),j:me.jumpQ,n:0};}
+    acc+=dt;while(acc>=STEP){if(S.net==='host')hostFeed();sim(STEP);acc-=STEP;if(rec)rec.n++;}
     if(rec&&rec.n>0){NET.hist.push(rec);if(NET.hist.length>240)NET.hist.shift();}
-    if(S.net==='host'){NET.sendT+=dt;if(NET.sendT>=1/40){NET.sendT=0;netSend(snap());}}
+    if(S.net==='guest'){NET.inT=(NET.inT||0)+dt;if(rec&&rec.n>0||NET.inT>.05){NET.inT=0;fastSend({t:'i',a:NET.hist.slice(-12).map(h=>[h.s,h.n,h.inp,h.j?1:0])});}} // each packet repeats the last inputs, so a lost one does not matter
+    if(S.net==='host'){NET.sendT+=dt;if(NET.sendT>=1/60){NET.sendT=0;fastSend(snap());}}
     if(S.net==='guest'){NET.pingT+=dt;if(NET.pingT>.5){NET.pingT=0;netSend({t:'p',ts:performance.now()});}}
   }
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0;}
